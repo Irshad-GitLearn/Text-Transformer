@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Text Transformer v1.3.0</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #4F46E5; --primary-hover: #4338CA; --primary-light: #EEF2FF;
+      --danger: #EF4444; --danger-hover: #DC2626; --success: #10B981; --success-bg: #D1FAE5;
+      --warning: #F59E0B; --warning-bg: #FEF3C7;
+      --c-linebreak: #F59E0B; --c-parabreak: #8B5CF6; --c-extraspace: #3B82F6;
+      --c-allwhitespace: #EF4444; --c-duplicates: #10B981; --c-reverse: #EC4899;
+      --c-itempfx: #6366F1; --c-listpfx: #14B8A6;
+      --bg: #F9FAFB; --bg-card: #FFFFFF; --bg-input: #F3F4F6; --bg-hover: #F3F4F6;
+      --border: #E5E7EB; --border-focus: var(--primary);
+      --text: #1F2937; --text-secondary: #4B5563; --text-muted: #9CA3AF;
+      --text-reverse: #FFFFFF;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+      --radius: 8px; --radius-sm: 6px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: "SF Mono", "Fira Code", "Fira Mono", Menlo, Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      --primary: #818CF8; --primary-hover: #A5B4FC; --primary-light: #1E1B4B;
+      --danger: #F87171; --danger-hover: #FCA5A5; --success: #34D399; --success-bg: #064E3B;
+      --warning: #FBBF24; --warning-bg: #78350F;
+      --c-linebreak: #FBBF24; --c-parabreak: #A78BFA; --c-extraspace: #60A5FA;
+      --c-allwhitespace: #F87171; --c-duplicates: #34D399; --c-reverse: #F472B6;
+      --c-itempfx: #818CF8; --c-listpfx: #2DD4BF;
+      --bg: #0F172A; --bg-card: #1E293B; --bg-input: #0F172A; --bg-hover: #334155;
+      --border: #334155; --border-focus: var(--primary);
+      --text: #F1F5F9; --text-secondary: #CBD5E1; --text-muted: #64748B;
+      --text-reverse: #0F172A;
+      --shadow: 0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.4), 0 4px 6px -2px rgba(0,0,0,.3);
+    }
+    html { height: 100%; }
+    body {
+      font-family: var(--font); background: var(--bg); color: var(--text);
+      height: 100%; display: flex; flex-direction: column; line-height: 1.5;
+      transition: background .2s, color .2s;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Header */
+    header {
+      background: var(--bg-card); border-bottom: 1px solid var(--border);
+      padding: 10px 20px; display: flex; align-items: center;
+      justify-content: space-between; flex-shrink: 0;
+      box-shadow: var(--shadow); gap: 12px;
+      transition: background .2s, border-color .2s;
+    }
+    header h1 {
+      font-size: 17px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    header h1 svg { width: 22px; height: 22px; stroke: var(--primary); }
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); background: var(--bg-card);
+      color: var(--text-secondary); font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+      font-family: var(--font); line-height: 1.4;
+    }
+    .btn:hover { background: var(--bg-hover); border-color: var(--text-muted); }
+    .btn:active { transform: scale(.96); }
+    .btn-primary { background: var(--primary); color: var(--text-reverse); border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-success { background: var(--success); color: var(--text-reverse); border-color: var(--success); }
+    .btn-success:hover { background: #059669; border-color: #059669; }
+    .btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+    .btn-danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+    .btn-outline { background: transparent; color: var(--text-secondary); border-color: var(--border); }
+    .btn-outline:hover { background: var(--bg-hover); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
+    .btn-ghost:hover { background: var(--bg-hover); color: var(--text); }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    #btn-theme { font-size: 16px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; transition: all .2s; }
+    #btn-theme.light-mode { color: #F59E0B; text-shadow: 0 0 8px rgba(245, 158, 11, 0.6); background: rgba(245, 158, 11, 0.12); }
+    #btn-theme.dark-mode { color: #818CF8; text-shadow: 0 0 8px rgba(129, 140, 248, 0.6); background: rgba(129, 140, 248, 0.12); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+    /* Main layout */
+    .main-content {
+      flex: 1; overflow-y: auto; padding: 14px 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      transition: background .2s, border-color .2s;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 14px; border-bottom: 1px solid var(--border);
+      background: var(--bg); border-radius: var(--radius) var(--radius) 0 0;
+      transition: background .2s, border-color .2s;
+    }
+    .card-header h2, .card-header h3 {
+      font-size: 12px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .4px; color: var(--text-muted);
+    }
+    .card-body { padding: 14px; }
+
+    /* Collapsible */
+    .collapse-header { cursor: pointer; user-select: none; }
+    .collapse-header:hover { background: var(--bg-hover); }
+    .collapse-icon {
+      font-size: 16px; font-weight: 700; color: var(--text-muted);
+      transition: transform .2s; display: inline-block; width: 18px; text-align: center;
+    }
+    .collapse-icon.collapsed { transform: rotate(-90deg); }
+    .collapse-body { overflow: hidden; transition: max-height .3s ease, padding .3s ease; }
+    .collapse-body.hidden { max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+
+    /* Settings grid */
+    .settings-grid {
+      display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center;
+    }
+    .settings-grid .full-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 3px 0; }
+    .settings-grid .full-row.label-row { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; padding: 1px 0; }
+    .settings-grid label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .settings-grid select, .settings-grid input[type="text"] {
+      padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 12px; font-family: var(--font); background: var(--bg-card);
+      color: var(--text); transition: border-color .15s, background .2s, color .2s;
+    }
+    .settings-grid select:focus, .settings-grid input[type="text"]:focus {
+      outline: none; border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    .settings-grid input[type="text"] { width: 100%; }
+    .settings-grid select { min-width: 90px; }
+    .settings-grid .custom-delim { display: flex; align-items: center; gap: 5px; }
+    .settings-grid .custom-delim input { width: 36px; text-align: center; }
+
+    .toggle-wrap { display: flex; align-items: center; gap: 5px; }
+    .toggle-wrap input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+    .toggle-wrap label { font-weight: 400; cursor: pointer; user-select: none; font-size: 12px; }
+    .toggle-wrap input[type="checkbox"]:checked + label {
+      font-weight: 700; color: var(--primary) !important;
+    }
+
+    .transforms-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 3px 10px;
+    }
+
+    /* Operation colors */
+    .op-linebreak { color: var(--c-linebreak); }
+    .op-parabreak { color: var(--c-parabreak); }
+    .op-extraspace { color: var(--c-extraspace); }
+    .op-allwhitespace { color: var(--c-allwhitespace); }
+    .op-duplicates { color: var(--c-duplicates); }
+    .op-reverse { color: var(--c-reverse); }
+    .op-itempfx { color: var(--c-itempfx); }
+    .op-listpfx { color: var(--c-listpfx); }
+    .op-badge {
+      display: inline-block; font-size: 10px; font-weight: 600; padding: 1px 7px;
+      border-radius: 10px; letter-spacing: .3px;
+    }
+    .op-badge-linebreak { background: color-mix(in srgb, var(--c-linebreak) 18%, transparent); color: var(--c-linebreak); }
+    .op-badge-parabreak { background: color-mix(in srgb, var(--c-parabreak) 18%, transparent); color: var(--c-parabreak); }
+    .op-badge-extraspace { background: color-mix(in srgb, var(--c-extraspace) 18%, transparent); color: var(--c-extraspace); }
+    .op-badge-allwhitespace { background: color-mix(in srgb, var(--c-allwhitespace) 18%, transparent); color: var(--c-allwhitespace); }
+    .op-badge-duplicates { background: color-mix(in srgb, var(--c-duplicates) 18%, transparent); color: var(--c-duplicates); }
+    .op-badge-reverse { background: color-mix(in srgb, var(--c-reverse) 18%, transparent); color: var(--c-reverse); }
+    .op-badge-itempfx { background: color-mix(in srgb, var(--c-itempfx) 18%, transparent); color: var(--c-itempfx); }
+    .op-badge-listpfx { background: color-mix(in srgb, var(--c-listpfx) 18%, transparent); color: var(--c-listpfx); }
+
+    /* Panels */
+    #panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+    .panel { display: flex; flex-direction: column; min-height: 0; }
+    .panel .card-body { flex: 1; display: flex; flex-direction: column; padding: 6px; min-height: 0; }
+
+    /* Input with line numbers */
+    .editor-wrap {
+      flex: 1; display: flex; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      overflow: hidden; background: var(--bg-input);
+      transition: border-color .2s, background .2s;
+    }
+    .editor-wrap:focus-within { border-color: var(--border-focus); }
+    .editor-wrap.input-focus { border-color: var(--c-extraspace); }
+    .editor-wrap.input-affected { border-left: 3px solid var(--danger); }
+    .line-gutter {
+      padding: 8px 6px 8px 8px; text-align: right; font-family: var(--mono);
+      font-size: 12px; line-height: 1.6; color: var(--text-muted);
+      background: var(--bg); border-right: 1px solid var(--border);
+      overflow: hidden; user-select: none; min-width: 32px;
+      white-space: pre; transition: background .2s, border-color .2s;
+    }
+    .line-gutter.input-affected { border-left: 3px solid var(--danger); }
+    .editor-wrap textarea {
+      flex: 1; resize: none; border: none; outline: none; padding: 8px 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 1.6;
+      color: var(--text); background: transparent; min-height: 160px;
+    }
+    .editor-wrap textarea::placeholder { color: var(--text-muted); opacity: .6; }
+    .gutter-line { display: block; line-height: 1.6; padding: 0 2px; border-radius: 2px; }
+    .gutter-line.affected {
+      color: var(--danger); font-weight: 700;
+      background: color-mix(in srgb, var(--danger) 12%, transparent);
+    }
+    .gutter-line.affected::before { content: "\25CF\00a0"; color: var(--danger); }
+    .gutter-line.affected-duplicate {
+      color: #8B5CF6; font-weight: 700;
+      background: color-mix(in srgb, #8B5CF6 12%, transparent);
+    }
+    .gutter-line.affected-duplicate::before { content: "\25CF\00a0"; color: #8B5CF6; }
+    .gutter-line.unaffected::before { content: "\00a0\00a0"; }
+    .output-display {
+      flex: 1; padding: 8px 10px; font-family: var(--mono); font-size: 12px;
+      line-height: 1.6; color: var(--text); background: transparent;
+      overflow: auto; white-space: pre-wrap; word-break: break-all; min-height: 160px;
+    }
+    .output-display .item-affected { color: var(--success); font-weight: 500; }
+    .output-display .delim { color: var(--text-muted); opacity: 0.5; }
+    .input-affected-strip {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--danger); border-radius: 2px 0 0 2px; opacity: 0.7;
+    }
+
+    .panel-stats {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 4px 0; font-size: 11px; color: var(--text-muted);
+      gap: 10px; flex-wrap: wrap;
+    }
+    .panel-stats .stat { display: flex; gap: 3px; align-items: center; }
+    .panel-stats .stat span:first-child { color: var(--text-muted); }
+
+    /* Report */
+    #report-section .report-table-wrap { overflow-x: auto; }
+    .report-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .report-table th {
+      text-align: left; padding: 7px 10px; font-weight: 600;
+      color: var(--text-muted); font-size: 11px; text-transform: uppercase;
+      letter-spacing: .4px; border-bottom: 2px solid var(--border);
+      background: var(--bg); transition: background .2s, border-color .2s;
+    }
+    .report-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--text-secondary); transition: border-color .2s; }
+    .report-table tr:last-child td { border-bottom: none; }
+    .report-table tr.summary-row td { font-weight: 600; border-top: 2px solid var(--border); background: var(--primary-light); }
+    .report-table .change-removed { color: var(--danger); font-weight: 600; }
+    .report-table .change-added { color: var(--success); font-weight: 600; }
+    .report-table .change-none { color: var(--text-muted); }
+    .report-table tbody tr:not(.summary-row):not(.detail-row) { cursor: pointer; }
+    .report-table tbody tr:not(.summary-row):not(.detail-row):hover { background: var(--bg-hover); }
+    .report-table .detail-row td { padding: 0; }
+    .report-table .detail-content {
+      padding: 8px 10px 8px 28px; font-size: 11px; color: var(--text-secondary);
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      max-height: 120px; overflow-y: auto;
+    }
+    .report-table .detail-content code {
+      background: var(--bg-hover); padding: 1px 5px; border-radius: 3px;
+      font-family: var(--mono); font-size: 11px;
+    }
+    .detail-row.hidden { display: none; }
+    .report-table .op-name { display: flex; align-items: center; gap: 6px; }
+    .report-table .op-dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+
+    .report-empty { text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px; }
+
+    .report-summary-bar {
+      margin-top: 10px; padding: 8px 12px; background: var(--primary-light);
+      border-radius: var(--radius-sm); font-size: 12px; color: var(--text-secondary);
+      display: flex; flex-wrap: wrap; gap: 14px; transition: background .2s;
+    }
+    .report-summary-bar code {
+      background: var(--bg-hover); padding: 1px 5px; border-radius: 3px;
+      font-family: var(--mono); font-size: 11px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 10px 18px;
+      border-radius: var(--radius); font-size: 12px; font-weight: 500;
+      color: var(--text-reverse); background: var(--bg-card);
+      box-shadow: var(--shadow-lg); z-index: 1000;
+      opacity: 0; transform: translateY(16px); transition: all .3s;
+      pointer-events: none; border: 1px solid var(--border);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: var(--success); border-color: var(--success); color: #fff; }
+    .toast.error { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+    .spinner {
+      display: inline-block; width: 12px; height: 12px;
+      border: 2px solid var(--border); border-top-color: var(--primary);
+      border-radius: 50%; animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Responsive */
+    @media (max-width: 800px) {
+      header { padding: 8px 14px; flex-wrap: wrap; }
+      header h1 { font-size: 15px; }
+      .main-content { padding: 10px 14px; }
+      #panels { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; gap: 6px; }
+      .settings-grid .full-row { flex-direction: column; align-items: stretch; gap: 6px; }
+      .transforms-grid { grid-template-columns: 1fr 1fr; }
+      .report-table { font-size: 11px; }
+      .report-table th, .report-table td { padding: 5px 6px; }
+      .header-actions { gap: 4px; }
+      .btn { font-size: 11px; padding: 4px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+      <line x1="3" y1="14" x2="21" y2="14"/><line x1="3" y1="18" x2="21" y2="18"/>
+      <polyline points="15 2 21 6 15 10"/>
+    </svg>
+    Text Transformer <span style="font-size:10px;font-weight:400;color:var(--text-muted);margin-left:4px;">v1.3.0</span>
+  </h1>
+  <div class="header-actions">
+    <button id="btn-theme" class="btn btn-ghost btn-sm" title="Toggle Dark/Light Mode">&#9790;</button>
+    <button id="btn-reverse" class="btn btn-sm btn-outline" title="Split delimited output back into column/row data">&#8595;&#8593; Delim &#8594; Col</button>
+    <select id="save-format" class="btn btn-sm" style="border-color:var(--border);padding:4px 8px;font-size:11px;background:var(--bg-card);color:var(--text);">
+      <option value="txt" selected>TXT</option>
+      <option value="csv">CSV</option>
+      <option value="xlsx">XLSX</option>
+    </select>
+    <button id="btn-save" class="btn btn-sm btn-primary">&#128190; Save</button>
+    <button id="btn-refresh" class="btn btn-sm btn-danger">&#8635; Reset</button>
+  </div>
+</header>
+
+<div class="main-content">
+
+  <!-- Settings -->
+  <div class="card" id="settings-panel">
+    <div class="card-header collapse-header" id="settings-toggle">
+      <h3>Settings &amp; Transformations</h3>
+      <span class="collapse-icon collapsed" id="settings-icon">+</span>
+    </div>
+    <div class="card-body collapse-body hidden" id="settings-body">
+      <div class="settings-grid">
+        <div class="full-row label-row">Input Mode</div>
+        <div class="full-row">
+          <div class="toggle-wrap">
+            <input type="radio" name="input-mode" id="mode-rows" value="rows" checked>
+            <label for="mode-rows">Rows (each line = one item)</label>
+          </div>
+          <div class="toggle-wrap">
+            <input type="radio" name="input-mode" id="mode-columns" value="columns">
+            <label for="mode-columns">Columns (split by delimiter)</label>
+          </div>
+          <div class="custom-delim" id="col-delim-group" style="display:none;margin-left:6px;">
+            <label for="col-delim" style="font-weight:400;font-size:11px;">Col sep:</label>
+            <select id="col-delim">
+              <option value="\t">Tab</option>
+              <option value=",">Comma</option>
+              <option value=";">Semicolon</option>
+              <option value="|">Pipe</option>
+              <option value=" ">Space</option>
+              <option value="custom">Custom</option>
+            </select>
+            <input type="text" id="col-delim-custom" placeholder="delim" style="width:44px;display:none;">
+          </div>
+        </div>
+
+        <div class="full-row label-row">Output Delimiter</div>
+        <div class="full-row">
+          <select id="out-delim" style="min-width:110px;">
+            <option value=",">Comma (,)</option>
+            <option value="\t">Tab</option>
+            <option value="|">Pipe (|)</option>
+            <option value=";">Semicolon (;)</option>
+            <option value=" ">Space ( )</option>
+            <option value="\n">Newline (\n)</option>
+            <option value="custom">Custom</option>
+          </select>
+          <input type="text" id="out-delim-custom" placeholder="delim" style="width:70px;display:none;margin-left:5px;">
+          <span style="font-size:11px;color:var(--text-muted);margin-left:6px;">Preview: <span id="delim-preview" style="font-family:var(--mono);color:var(--text);font-weight:600;">,</span></span>
+        </div>
+
+        <div class="full-row label-row">Transformations</div>
+        <div class="full-row transforms-grid">
+          <div class="toggle-wrap" style="border-left:3px solid var(--c-linebreak);padding-left:6px;">
+            <input type="checkbox" id="chk-removeLineBreaks" checked><label for="chk-removeLineBreaks" style="color:var(--c-linebreak);font-weight:500;">Remove Line Breaks</label>
+          </div>
+          <div class="toggle-wrap" style="border-left:3px solid var(--c-parabreak);padding-left:6px;">
+            <input type="checkbox" id="chk-removeParaBreaks" checked><label for="chk-removeParaBreaks" style="color:var(--c-parabreak);font-weight:500;">Remove Para Breaks</label>
+          </div>
+          <div class="toggle-wrap" style="border-left:3px solid var(--c-extraspace);padding-left:6px;">
+            <input type="checkbox" id="chk-removeExtraSpaces" checked><label for="chk-removeExtraSpaces" style="color:var(--c-extraspace);font-weight:500;">Remove Extra Spaces</label>
+          </div>
+          <div class="toggle-wrap" style="border-left:3px solid var(--c-allwhitespace);padding-left:6px;">
+            <input type="checkbox" id="chk-removeAllWhitespace" checked><label for="chk-removeAllWhitespace" style="color:var(--c-allwhitespace);font-weight:500;">Remove All Whitespace</label>
+          </div>
+          <div class="toggle-wrap" style="border-left:3px solid var(--c-duplicates);padding-left:6px;">
+            <input type="checkbox" id="chk-removeDuplicates" checked><label for="chk-removeDuplicates" style="color:var(--c-duplicates);font-weight:500;">Remove Duplicates</label>
+          </div>
+          <div class="toggle-wrap" style="border-left:3px solid var(--c-duplicates);padding-left:6px;margin-left:8px;">
+            <input type="checkbox" id="chk-ignoreCase" checked><label for="chk-ignoreCase" style="font-weight:400;">Ignore Case</label>
+          </div>
+          <div class="toggle-wrap" style="border-left:3px solid var(--c-reverse);padding-left:6px;">
+            <input type="checkbox" id="chk-reverseList"><label for="chk-reverseList" style="color:var(--c-reverse);font-weight:500;">Reverse List</label>
+          </div>
+        </div>
+
+        <div class="full-row label-row">Prefix / Suffix</div>
+        <div class="full-row" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;">
+          <div style="display:flex;align-items:center;gap:5px;border-left:3px solid var(--c-itempfx);padding-left:6px;">
+            <label for="item-prefix" style="font-weight:400;white-space:nowrap;color:var(--c-itempfx);">Item Prefix:</label>
+            <input type="text" id="item-prefix" placeholder="prefix" style="font-size:12px;">
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;border-left:3px solid var(--c-itempfx);padding-left:6px;">
+            <label for="item-suffix" style="font-weight:400;white-space:nowrap;color:var(--c-itempfx);">Item Suffix:</label>
+            <input type="text" id="item-suffix" placeholder="suffix" style="font-size:12px;">
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;border-left:3px solid var(--c-listpfx);padding-left:6px;">
+            <label for="list-prefix" style="font-weight:400;white-space:nowrap;color:var(--c-listpfx);">List Prefix:</label>
+            <input type="text" id="list-prefix" placeholder="prefix for entire list" style="font-size:12px;">
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;border-left:3px solid var(--c-listpfx);padding-left:6px;">
+            <label for="list-suffix" style="font-weight:400;white-space:nowrap;color:var(--c-listpfx);">List Suffix:</label>
+            <input type="text" id="list-suffix" placeholder="suffix for entire list" style="font-size:12px;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panels -->
+  <div id="panels">
+    <div class="panel card" style="border-left:3px solid var(--c-extraspace);">
+      <div class="card-header">
+        <h3>Input Data</h3>
+        <span style="font-size:10px;color:var(--text-muted);">Paste your data below</span>
+      </div>
+      <div class="card-body">
+        <div class="editor-wrap" id="input-editor">
+          <div class="line-gutter" id="input-gutter">1</div>
+          <textarea id="input-text" placeholder="Paste your data here...&#10;Each line becomes one item in row mode." spellcheck="false"></textarea>
+        </div>
+        <div class="panel-stats">
+          <div class="stat"><span>Lines:</span><span id="input-lines">0</span></div>
+          <div class="stat"><span>Chars:</span><span id="input-chars">0</span></div>
+          <div class="stat" id="input-items-stat" style="display:none;"><span>Items:</span><span id="input-items">0</span></div>
+          <div class="stat" id="input-affected-stat" style="display:none;color:var(--danger);"><span>Affected:</span><span id="input-affected-count">0</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel card" style="border-left:3px solid var(--c-duplicates);">
+      <div class="card-header">
+        <h3>Output Data</h3>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <div class="toggle-wrap" style="font-size:11px;">
+            <input type="checkbox" id="chk-autoCopy" checked>
+            <label for="chk-autoCopy">Auto-copy</label>
+          </div>
+          <button id="btn-copy" class="btn btn-sm btn-success">&#128203; Copy</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="editor-wrap" style="border-color:var(--c-duplicates);position:relative;" id="output-editor">
+          <div class="line-gutter" id="output-gutter" style="display:none;">1</div>
+          <div class="output-display" id="output-display" style="color:var(--text-muted);opacity:0.6;">Transformed output will appear here...</div>
+          <textarea id="output-text" style="display:none;" readonly spellcheck="false"></textarea>
+        </div>
+        <div class="panel-stats">
+          <div class="stat"><span>Items:</span><span id="output-items">0</span></div>
+          <div class="stat"><span>Chars:</span><span id="output-chars">0</span></div>
+          <div class="stat" id="copy-status" style="color:var(--success);display:none;">&#10003; Copied</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report -->
+  <div class="card" id="report-section">
+    <div class="card-header">
+      <h3>Transformation Report</h3>
+      <span id="report-toggle-hint" style="font-size:10px;color:var(--text-muted);display:none;">Click rows for details &#8505;</span>
+    </div>
+    <div class="card-body">
+      <div id="report-empty" class="report-empty">Enter data to see transformation report</div>
+      <div id="report-content" style="display:none;">
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Operation</th>
+                <th style="text-align:center;width:60px;">Before</th>
+                <th style="text-align:center;width:60px;">After</th>
+                <th style="text-align:center;">Change</th>
+              </tr>
+            </thead>
+            <tbody id="report-body"></tbody>
+          </table>
+        </div>
+        <div class="report-summary-bar" id="report-summary"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---- DOM ----
+  const $ = id => document.getElementById(id);
+  const qs = (sel, ctx) => (ctx || document).querySelector(sel);
+  const qsa = (sel, ctx) => (ctx || document).querySelectorAll(sel);
+
+  const inputText = $('input-text');
+  const outputText = $('output-text');
+  const inputGutter = $('input-gutter');
+  const outputGutter = $('output-gutter');
+  const reportBody = $('report-body');
+  const reportEmpty = $('report-empty');
+  const reportContent = $('report-content');
+  const reportSummary = $('report-summary');
+  const reportHint = $('report-toggle-hint');
+
+  // ---- State ----
+  const state = {
+    inputMode: 'rows',
+    colDelim: '\t', colDelimCustom: '',
+    outDelim: ',', outDelimCustom: '',
+    transforms: {
+      removeLineBreaks: true, removeParaBreaks: true,
+      removeExtraSpaces: true, removeAllWhitespace: true,
+      removeDuplicates: true, ignoreCase: true, reverseList: false,
+    },
+    itemPrefix: '', itemSuffix: '', listPrefix: '', listSuffix: '',
+    autoCopy: true, theme: 'light',
+    raw: '', items: [], report: [], detailData: {}, affectedLines: new Map(), outputAffected: [],
+  };
+
+  // ---- Theme ----
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    state.theme = theme;
+    localStorage.setItem('tt-theme', theme);
+    const btn = $('btn-theme');
+    btn.textContent = theme === 'dark' ? '\u2600' : '\u263E';
+    btn.className = 'btn btn-ghost btn-sm ' + (theme === 'dark' ? 'dark-mode' : 'light-mode');
+  }
+  function toggleTheme() {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  }
+  // load saved theme
+  const saved = localStorage.getItem('tt-theme');
+  applyTheme(saved === 'dark' ? 'dark' : 'light');
+
+  // ---- Resolve delimiter ----
+  function resolveDelim(selectId, customId) {
+    const sel = $(selectId); const val = sel.value;
+    if (val === 'custom') return $(customId).value || ',';
+    if (val === '\\t') return '\t';
+    if (val === '\\n') return '\n';
+    return val;
+  }
+
+  // ---- Read settings ----
+  function readSettings() {
+    state.inputMode = qs('input[name="input-mode"]:checked').value;
+    state.colDelim = resolveDelim('col-delim', 'col-delim-custom');
+    state.outDelim = resolveDelim('out-delim', 'out-delim-custom');
+    state.transforms.removeLineBreaks = $('chk-removeLineBreaks').checked;
+    state.transforms.removeParaBreaks = $('chk-removeParaBreaks').checked;
+    state.transforms.removeExtraSpaces = $('chk-removeExtraSpaces').checked;
+    state.transforms.removeAllWhitespace = $('chk-removeAllWhitespace').checked;
+    state.transforms.removeDuplicates = $('chk-removeDuplicates').checked;
+    state.transforms.ignoreCase = $('chk-ignoreCase').checked;
+    state.transforms.reverseList = $('chk-reverseList').checked;
+    state.itemPrefix = $('item-prefix').value;
+    state.itemSuffix = $('item-suffix').value;
+    state.listPrefix = $('list-prefix').value;
+    state.listSuffix = $('list-suffix').value;
+    state.autoCopy = $('chk-autoCopy').checked;
+  }
+
+  // ---- Toast ----
+  let toastTimer = null;
+  function showToast(msg, type) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (type ? ' ' + type : '');
+    clearTimeout(toastTimer);
+    requestAnimationFrame(() => {
+      t.classList.add('show');
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    });
+  }
+
+  // ---- Clipboard ----
+  async function copyToClipboard(text) {
+    if (!text) { showToast('Nothing to copy', 'error'); return false; }
+    try {
+      await navigator.clipboard.writeText(text);
+      const st = $('copy-status');
+      st.style.display = 'inline';
+      setTimeout(() => { st.style.display = 'none'; }, 2000);
+      showToast('Copied to clipboard!', 'success');
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied to clipboard!', 'success');
+        return true;
+      } catch { showToast('Failed to copy', 'error'); return false; }
+    }
+  }
+
+  // ---- Operation helpers ----
+  const OP_CLASS = {
+    'removeLineBreaks': 'op-linebreak', 'removeParaBreaks': 'op-parabreak',
+    'removeExtraSpaces': 'op-extraspace', 'removeAllWhitespace': 'op-allwhitespace',
+    'removeDuplicates': 'op-duplicates', 'reverseList': 'op-reverse',
+    'itemPrefix': 'op-itempfx', 'listPrefix': 'op-listpfx',
+  };
+  const OP_BADGE = {
+    'removeLineBreaks': 'op-badge-linebreak', 'removeParaBreaks': 'op-badge-parabreak',
+    'removeExtraSpaces': 'op-badge-extraspace', 'removeAllWhitespace': 'op-badge-allwhitespace',
+    'removeDuplicates': 'op-badge-duplicates', 'reverseList': 'op-badge-reverse',
+    'itemPrefix': 'op-badge-itempfx', 'listPrefix': 'op-badge-listpfx',
+  };
+  const OP_COLORS = {
+    'removeLineBreaks': 'var(--c-linebreak)', 'removeParaBreaks': 'var(--c-parabreak)',
+    'removeExtraSpaces': 'var(--c-extraspace)', 'removeAllWhitespace': 'var(--c-allwhitespace)',
+    'removeDuplicates': 'var(--c-duplicates)', 'reverseList': 'var(--c-reverse)',
+    'itemPrefix': 'var(--c-itempfx)', 'listPrefix': 'var(--c-listpfx)',
+  };
+  function opDot(op) {
+    const color = OP_COLORS[op];
+    return color ? `<span class="op-dot" style="background:${color}"></span>` : '';
+  }
+  function opBadge(op) {
+    const cls = OP_BADGE[op];
+    return cls ? `<span class="op-badge ${cls}">${op.replace(/([A-Z])/g, ' $1').trim()}</span>` : op;
+  }
+
+  // ---- Line numbers ----
+  function updateLineNumbers() {
+    const lines = inputText.value.split('\n');
+    const hasAffected = state.affectedLines && state.affectedLines.size > 0;
+    if (hasAffected) {
+      inputGutter.innerHTML = lines.map((_, i) => {
+        const lineNum = i + 1;
+        let cls = 'gutter-line unaffected';
+        if (state.affectedLines.has(lineNum)) {
+          const op = state.affectedLines.get(lineNum);
+          cls = op === 'removeDuplicates' ? 'gutter-line affected-duplicate' : 'gutter-line affected';
+        }
+        return '<span class="' + cls + '">' + lineNum + '</span>';
+      }).join('');
+      inputGutter.style.whiteSpace = 'normal';
+    } else {
+      inputGutter.textContent = lines.map((_, i) => i + 1).join('\n') || '1';
+      inputGutter.style.whiteSpace = 'pre';
+    }
+    if (outputGutter.style.display !== 'none') {
+      const oLines = outputText.value.split('\n');
+      outputGutter.textContent = oLines.map((_, i) => i + 1).join('\n') || '1';
+    }
+  }
+  // sync scroll
+  inputText.addEventListener('scroll', () => { inputGutter.scrollTop = inputText.scrollTop; });
+  $('output-display').addEventListener('scroll', () => { outputGutter.scrollTop = $('output-display').scrollTop; });
+
+  // ---- Output display (HTML-rendered with colored items) ----
+  function renderOutputDisplay() {
+    const display = $('output-display');
+    const items = state.items;
+    const affected = state.outputAffected || [];
+    if (items.length === 0) {
+      display.innerHTML = '<span style="color:var(--text-muted);opacity:0.6;">Transformed output will appear here...</span>';
+      return;
+    }
+    const delim = state.outDelim;
+    let html = '';
+    for (let i = 0; i < items.length; i++) {
+      const escaped = items[i].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      html += '<span class="' + (affected[i] ? 'item-affected' : '') + '">' + escaped + '</span>';
+      if (i < items.length - 1) {
+        let dv = delim;
+        if (delim === '\t') dv = '\u2192';
+        else if (delim === '\n') dv = '\u21B5\n';
+        else if (delim === ' ') dv = '\u00B7';
+        html += '<span class="delim">' + dv.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>';
+      }
+    }
+    display.innerHTML = html;
+    display.style.color = '';
+    display.style.opacity = '';
+  }
+
+  // ---- Reverse transform (delimited -> column) ----
+  function reverseTransform() {
+    const source = outputText.value || inputText.value;
+    if (!source.trim()) { showToast('No data to transform', 'error'); return; }
+    const delim = state.outDelim;
+    const items = source.split(delim);
+    const text = items.join('\n');
+    inputText.value = text;
+    updateLineNumbers();
+    showToast('Split ' + items.length + ' item(s) into rows', 'success');
+    transform();
+  }
+
+  // ---- Main transform ----
+  function transform() {
+    readSettings();
+    const txt = inputText.value;
+    state.raw = txt;
+    state.report = [];
+    state.detailData = {};
+    state.affectedLines = new Map();
+
+    if (!txt.trim()) {
+      outputText.value = '';
+      state.items = [];
+      state.outputAffected = [];
+      renderOutputDisplay();
+      $('input-editor').classList.remove('input-affected');
+      updateStats();
+      updateReport();
+      return;
+    }
+
+    let items;
+
+    // Parse
+    if (state.inputMode === 'rows') {
+      items = txt.split(/\r?\n/);
+    } else {
+      const lines = txt.split(/\r?\n/);
+      const delim = state.colDelim;
+      items = [];
+      for (const line of lines) {
+        if (line === '') continue;
+        const parts = line.split(delim);
+        for (const p of parts) items.push(p);
+      }
+      state.report.push({
+        op: 'Parse columns (flatten)', opKey: '',
+        before: lines.filter(l => l !== '').length + ' rows',
+        after: items.length,
+        change: items.length + ' items',
+        changeClass: items.length > 0 ? 'change-added' : 'change-none',
+      });
+    }
+
+    const originalCount = items.length;
+    state.report.push({
+      op: 'Input parsed (' + state.inputMode + ')', opKey: '',
+      before: '-', after: originalCount,
+      change: originalCount + ' item' + (originalCount !== 1 ? 's' : ''),
+      changeClass: 'change-none',
+    });
+
+    // Track original indices for detail
+    let itemOrigins = items.map((val, idx) => ({ val, origIdx: idx + 1 }));
+    let itemAffected = new Array(items.length).fill(false);
+
+    // 1. Remove Line Breaks
+    if (state.transforms.removeLineBreaks) {
+      const before = items.length;
+      const affected = [];
+      items = items.map((item, idx) => {
+        const fixed = item.replace(/[\r\n]+/g, '');
+        if (fixed !== item) affected.push({ idx: idx + 1, val: item });
+        return fixed;
+      });
+      state.report.push({
+        op: 'Remove Line Breaks', opKey: 'removeLineBreaks',
+        before, after: items.length,
+        change: affected.length > 0 ? affected.length + ' item(s) fixed' : '0',
+        changeClass: affected.length > 0 ? 'change-removed' : 'change-none',
+      });
+      if (affected.length > 0) {
+        affected.forEach(a => { state.affectedLines.set(a.idx, 'removeLineBreaks'); itemAffected[a.idx - 1] = true; });
+        state.detailData['removeLineBreaks'] = {
+          desc: 'Items that contained line breaks:',
+          items: affected.map(a => `Line ${a.idx}: ${a.val.replace(/[\r\n]/g, '\\n')}`),
+        };
+      }
+    }
+
+    // 2. Remove Paragraph Breaks
+    if (state.transforms.removeParaBreaks) {
+      const before = items.length;
+      const removed = [];
+      items = items.filter((item, idx) => {
+        if (item.trim() === '') { removed.push(idx + 1); return false; }
+        return true;
+      });
+      if (removed.length > 0) {
+        const removedSet = new Set(removed.map(r => r - 1));
+        itemAffected = itemAffected.filter((_, idx) => !removedSet.has(idx));
+      }
+      state.report.push({
+        op: 'Remove Paragraph Breaks', opKey: 'removeParaBreaks',
+        before, after: items.length,
+        change: removed.length > 0 ? removed.length + ' empty line(s) removed' : '0',
+        changeClass: removed.length > 0 ? 'change-removed' : 'change-none',
+      });
+      if (removed.length > 0) {
+        removed.forEach(i => state.affectedLines.set(i, 'removeParaBreaks'));
+        state.detailData['removeParaBreaks'] = {
+          desc: 'Empty lines removed at positions:',
+          items: removed.map(i => 'Line ' + i),
+        };
+      }
+    }
+
+    // 3. Remove Extra Spaces
+    if (state.transforms.removeExtraSpaces) {
+      const before = items.length;
+      const affected = [];
+      items = items.map((item, idx) => {
+        const trimmed = item.replace(/[ \t]+/g, ' ').trim();
+        if (trimmed !== item) affected.push({ idx: idx + 1, val: item });
+        return trimmed;
+      });
+      state.report.push({
+        op: 'Remove Extra Spaces', opKey: 'removeExtraSpaces',
+        before, after: items.length,
+        change: affected.length > 0 ? affected.length + ' item(s) affected' : '0',
+        changeClass: affected.length > 0 ? 'change-removed' : 'change-none',
+      });
+      if (affected.length > 0) {
+        affected.forEach(a => { state.affectedLines.set(a.idx, 'removeExtraSpaces'); itemAffected[a.idx - 1] = true; });
+        state.detailData['removeExtraSpaces'] = {
+          desc: 'Items with extra spaces collapsed:',
+          items: affected.map(a => `Line ${a.idx}: "${a.val}"`),
+        };
+      }
+    }
+
+    // 4. Remove All Whitespace
+    if (state.transforms.removeAllWhitespace) {
+      const before = items.length;
+      const affected = [];
+      items = items.map((item, idx) => {
+        const stripped = item.replace(/\s+/g, '');
+        if (stripped !== item) affected.push({ idx: idx + 1, val: item });
+        return stripped;
+      });
+      state.report.push({
+        op: 'Remove All Whitespace', opKey: 'removeAllWhitespace',
+        before, after: items.length,
+        change: affected.length > 0 ? affected.length + ' item(s) affected' : '0',
+        changeClass: affected.length > 0 ? 'change-removed' : 'change-none',
+      });
+      if (affected.length > 0) {
+        affected.forEach(a => { state.affectedLines.set(a.idx, 'removeAllWhitespace'); itemAffected[a.idx - 1] = true; });
+        state.detailData['removeAllWhitespace'] = {
+          desc: 'Items with whitespace stripped:',
+          items: affected.map(a => `Line ${a.idx}: "${a.val}"`),
+        };
+      }
+    }
+
+    // 5. Remove Duplicates
+    if (state.transforms.removeDuplicates) {
+      const before = items.length;
+      const seen = new Set();
+      const filtered = [];
+      const removed = [];
+      for (let i = 0; i < items.length; i++) {
+        const key = state.transforms.ignoreCase ? items[i].toLowerCase() : items[i];
+        if (!seen.has(key)) { seen.add(key); filtered.push(items[i]); }
+        else { removed.push({ idx: i + 1, val: items[i] }); }
+      }
+      items = filtered;
+      if (removed.length > 0) {
+        const removedSet = new Set(removed.map(r => r.idx - 1));
+        itemAffected = itemAffected.filter((_, idx) => !removedSet.has(idx));
+      }
+      state.report.push({
+        op: 'Remove Duplicates' + (state.transforms.ignoreCase ? ' (ignore case)' : ''), opKey: 'removeDuplicates',
+        before, after: items.length,
+        change: removed.length > 0 ? removed.length + ' duplicate(s) removed' : '0',
+        changeClass: removed.length > 0 ? 'change-removed' : 'change-none',
+      });
+      if (removed.length > 0) {
+        removed.forEach(r => state.affectedLines.set(r.idx, 'removeDuplicates'));
+        state.detailData['removeDuplicates'] = {
+          desc: 'Duplicate items removed:',
+          items: removed.map(r => `Position ${r.idx}: "${r.val}"`),
+        };
+      }
+    }
+
+    // 6. Reverse List
+    if (state.transforms.reverseList) {
+      const before = items.length;
+      items = items.slice().reverse();
+      itemAffected.reverse();
+      itemAffected.fill(true);
+      items.forEach((_, i) => state.affectedLines.set(i + 1, 'reverseList'));
+      state.report.push({
+        op: 'Reverse List', opKey: 'reverseList',
+        before, after: items.length,
+        change: items.length > 0 ? 'reversed' : '-',
+        changeClass: items.length > 0 ? 'change-added' : 'change-none',
+      });
+    }
+
+    // 7. Item Prefix/Suffix
+    const pref = state.itemPrefix;
+    const suff = state.itemSuffix;
+    if (pref || suff) {
+      const before = items.length;
+      items = items.map(i => (pref || '') + i + (suff || ''));
+      itemAffected.fill(true);
+      items.forEach((_, i) => state.affectedLines.set(i + 1, 'itemPrefix'));
+      state.report.push({
+        op: 'Item Prefix/Suffix', opKey: 'itemPrefix',
+        before, after: items.length,
+        change: items.length > 0 ? 'applied to ' + items.length + ' item(s)' : '-',
+        changeClass: items.length > 0 ? 'change-added' : 'change-none',
+      });
+    }
+
+    // Join
+    let output = items.join(state.outDelim);
+
+    // 8. List Prefix/Suffix
+    if (state.listPrefix) output = state.listPrefix + output;
+    if (state.listSuffix) output = output + state.listSuffix;
+    if (state.listPrefix || state.listSuffix) {
+      state.report.push({
+        op: 'List Prefix/Suffix', opKey: 'listPrefix',
+        before: '-', after: '-',
+        change: 'prefix & suffix applied',
+        changeClass: 'change-added',
+      });
+    }
+
+    state.items = items;
+    state.outputAffected = itemAffected;
+    outputText.value = output;
+    renderOutputDisplay();
+
+    state.report.push({
+      op: 'FINAL OUTPUT', opKey: '',
+      before: originalCount + ' items', after: items.length + ' items',
+      change: items.length + ' items, ' + output.length + ' chars',
+      changeClass: 'summary-row',
+    });
+
+    updateStats();
+    updateReport();
+    updateLineNumbers();
+    $('input-editor').classList.toggle('input-affected', state.affectedLines.size > 0);
+
+
+    // Auto-copy
+    if (state.autoCopy && output) { copyToClipboard(output); }
+  }
+
+  // ---- Update stats ----
+  function updateStats() {
+    const input = inputText.value;
+    $('input-lines').textContent = input ? input.split(/\r?\n/).length : 0;
+    $('input-chars').textContent = input.length;
+    const im = qs('input[name="input-mode"]:checked').value;
+    const itemsEl = $('input-items-stat');
+    if (im === 'columns' && input.trim()) {
+      itemsEl.style.display = 'inline';
+      const d = resolveDelim('col-delim', 'col-delim-custom');
+      let c = 0;
+      for (const l of input.split(/\r?\n/)) if (l.trim()) c += l.split(d).length;
+      $('input-items').textContent = c;
+    } else { itemsEl.style.display = 'none'; }
+    $('output-items').textContent = state.items.length;
+    $('output-chars').textContent = outputText.value.length;
+    const affectedEl = $('input-affected-stat');
+    const affectedCount = state.affectedLines ? state.affectedLines.size : 0;
+    if (affectedCount > 0) {
+      affectedEl.style.display = 'inline';
+      $('input-affected-count').textContent = affectedCount;
+    } else {
+      affectedEl.style.display = 'none';
+    }
+  }
+
+  // ---- Update report ----
+  function updateReport() {
+    if (state.report.length === 0) {
+      reportEmpty.style.display = 'block';
+      reportContent.style.display = 'none';
+      return;
+    }
+    reportEmpty.style.display = 'none';
+    reportContent.style.display = 'block';
+
+    let hasDetails = false;
+    let html = '';
+    for (let i = 0; i < state.report.length; i++) {
+      const r = state.report[i];
+      const cls = r.changeClass || '';
+      const isSummary = cls === 'summary-row';
+      const opKey = r.opKey || '';
+      const hasDetail = opKey && state.detailData[opKey];
+      if (hasDetail) hasDetails = true;
+      const dot = opKey ? opDot(opKey) : '';
+      const clickAttr = hasDetail ? `data-detail="${opKey}" style="cursor:pointer;"` : '';
+
+      html += `<tr class="${isSummary ? 'summary-row' : ''}" ${clickAttr}>
+        <td>
+          <div class="op-name">${dot}${isSummary ? '<strong>' : ''}${r.op}${isSummary ? '</strong>' : ''}</div>
+        </td>
+        <td style="text-align:center;">${r.before}</td>
+        <td style="text-align:center;">${r.after}</td>
+        <td style="text-align:center;" class="${cls === 'change-removed' ? 'change-removed' : cls === 'change-added' ? 'change-added' : cls === 'summary-row' ? '' : 'change-none'}">
+          ${r.change}
+        </td>
+      </tr>`;
+
+      // Detail row (hidden)
+      if (hasDetail) {
+        const dd = state.detailData[opKey];
+        const itemsList = dd.items.slice(0, 50).map(it => `<div>&bull; ${it}</div>`).join('');
+        const overflow = dd.items.length > 50 ? `<div style="color:var(--text-muted);margin-top:4px;">...and ${dd.items.length - 50} more</div>` : '';
+        html += `<tr class="detail-row hidden" data-detail-of="${opKey}">
+          <td colspan="4">
+            <div class="detail-content">
+              <strong>${dd.desc}</strong> (${dd.items.length} total)
+              ${itemsList}${overflow}
+            </div>
+          </td>
+        </tr>`;
+      }
+    }
+    reportBody.innerHTML = html;
+    reportHint.style.display = hasDetails ? 'inline' : 'none';
+
+    // Click handler for detail rows
+    reportBody.querySelectorAll('tr[data-detail]').forEach(row => {
+      row.addEventListener('click', function() {
+        const key = this.dataset.detail;
+        const detailRow = qs(`tr[data-detail-of="${key}"]`);
+        if (detailRow) {
+          detailRow.classList.toggle('hidden');
+        }
+      });
+    });
+
+    // Summary bar
+    const origCount = state.report.find(r => r.op.startsWith('Input parsed'));
+    const origNum = origCount ? parseInt(origCount.after) : 0;
+    let totalRemoved = 0;
+    for (const r of state.report) {
+      if (r.changeClass === 'change-removed') {
+        const m = r.change.match(/(\d+)/);
+        if (m) totalRemoved += parseInt(m[1]);
+      }
+    }
+    let sum = '';
+    sum += `<span><strong>Source:</strong> ${inputText.value.split(/\r?\n/).length} lines</span>`;
+    sum += `<span><strong>Parsed:</strong> ${origNum} items</span>`;
+    sum += `<span><strong>Final:</strong> ${state.items.length} items</span>`;
+    sum += `<span><strong>Delimiter:</strong> <code>${state.outDelim === '\t' ? '\\t' : state.outDelim === '\n' ? '\\n' : state.outDelim}</code></span>`;
+    if (totalRemoved > 0) sum += `<span style="color:var(--danger);"><strong>Removed:</strong> ${totalRemoved}</span>`;
+    if (state.items.length > 0) {
+      const prev = outputText.value.slice(0, 70);
+      sum += `<span><strong>Preview:</strong> <code>${prev}${outputText.value.length > 70 ? '...' : ''}</code></span>`;
+    }
+    reportSummary.innerHTML = sum;
+  }
+
+  // ---- Copy button ----
+  $('btn-copy').addEventListener('click', () => copyToClipboard(outputText.value));
+
+  // ---- Theme toggle ----
+  $('btn-theme').addEventListener('click', toggleTheme);
+
+  // ---- Reverse transform ----
+  $('btn-reverse').addEventListener('click', reverseTransform);
+
+  // ---- Save report ----
+  $('btn-save').addEventListener('click', function() {
+    saveReport($('save-format').value);
+  });
+
+  function saveReport(format) {
+    const input = inputText.value;
+    const output = outputText.value;
+    if (!input.trim()) { showToast('No data to save', 'error'); return; }
+
+    const rows = [];
+    rows.push(['Operation', 'Before', 'After', 'Change']);
+    for (const r of state.report) {
+      rows.push([r.op, String(r.before), String(r.after), String(r.change)]);
+    }
+    rows.push([]);
+    rows.push(['Input Data', input]);
+    rows.push(['Output Data', output]);
+    rows.push(['Settings']);
+    rows.push(['Input Mode', state.inputMode]);
+    rows.push(['Output Delimiter', state.outDelim === '\t' ? 'Tab' : state.outDelim === '\n' ? 'Newline' : state.outDelim]);
+    rows.push(['Remove Line Breaks', state.transforms.removeLineBreaks]);
+    rows.push(['Remove Paragraph Breaks', state.transforms.removeParaBreaks]);
+    rows.push(['Remove Extra Spaces', state.transforms.removeExtraSpaces]);
+    rows.push(['Remove All Whitespace', state.transforms.removeAllWhitespace]);
+    rows.push(['Remove Duplicates', state.transforms.removeDuplicates]);
+    rows.push(['Reverse List', state.transforms.reverseList]);
+    rows.push(['Item Prefix', state.itemPrefix || '(none)']);
+    rows.push(['Item Suffix', state.itemSuffix || '(none)']);
+    rows.push(['List Prefix', state.listPrefix || '(none)']);
+    rows.push(['List Suffix', state.listSuffix || '(none)']);
+    rows.push([]);
+    rows.push(['Affected Items Details']);
+    const detailKeys = Object.keys(state.detailData);
+    if (detailKeys.length > 0) {
+      for (const key of detailKeys) {
+        const dd = state.detailData[key];
+        rows.push([key + ' (' + dd.items.length + ' total)', dd.desc]);
+        dd.items.slice(0, 30).forEach(it => rows.push(['', it]));
+        if (dd.items.length > 30) rows.push(['', '...and ' + (dd.items.length - 30) + ' more']);
+      }
+    } else {
+      rows.push(['', 'No items were affected by any operation']);
+    }
+
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const fn = 'text-transformer-report-' + ts;
+
+    if (format === 'csv') {
+      const csv = rows.map(r => r.map(c => {
+        if (typeof c === 'string' && (c.includes(',') || c.includes('"') || c.includes('\n')))
+          return '"' + c.replace(/"/g, '""') + '"';
+        return String(c);
+      }).join(',')).join('\r\n');
+      dl(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), fn + '.csv');
+      showToast('Saved as CSV', 'success');
+    } else if (format === 'txt') {
+      const lines = [];
+      lines.push('=== Text Transformer Report (v1.2.0) ===');
+      lines.push('Generated: ' + new Date().toLocaleString());
+      lines.push('');
+      lines.push('--- Transformation Report ---');
+      lines.push('Operation'.padEnd(35) + 'Before'.padEnd(10) + 'After'.padEnd(10) + 'Change');
+      lines.push('\u2500'.repeat(65));
+      for (const r of state.report) {
+        lines.push(r.op.padEnd(35) + String(r.before).padEnd(10) + String(r.after).padEnd(10) + r.change);
+      }
+      lines.push('');
+      if (state.items.length > 0) {
+        lines.push('--- Output Items (' + state.items.length + ') ---');
+        state.items.forEach((item, i) => lines.push((i + 1) + '. ' + item));
+        lines.push('');
+      }
+      lines.push('--- Affected Items Details ---');
+      const dKeys = Object.keys(state.detailData);
+      if (dKeys.length > 0) {
+        for (const key of dKeys) {
+          const dd = state.detailData[key];
+          lines.push('  ' + key + ' (' + dd.items.length + ' total): ' + dd.desc);
+          dd.items.slice(0, 30).forEach(it => lines.push('    - ' + it));
+          if (dd.items.length > 30) lines.push('    ...and ' + (dd.items.length - 30) + ' more');
+        }
+      } else {
+        lines.push('  No items were affected by any operation');
+      }
+      lines.push('');
+      lines.push('--- Full Output ---'); lines.push(output); lines.push('');
+      lines.push('--- Input Data ---'); lines.push(input);
+      dl(new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8;' }), fn + '.txt');
+      showToast('Saved as TXT', 'success');
+    } else if (format === 'xlsx') {
+      genXLSX(rows, fn);
+    }
+  }
+
+  function genXLSX(rows, fn) {
+    const btn = $('btn-save');
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true;
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js';
+    s.onload = function() {
+      try {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'Report');
+        XLSX.writeFile(wb, fn + '.xlsx');
+        showToast('Saved as XLSX', 'success');
+      } catch (e) { showToast('XLSX failed: ' + e.message, 'error'); }
+      btn.innerHTML = orig; btn.disabled = false;
+    };
+    s.onerror = function() {
+      showToast('Failed to load XLSX library', 'error');
+      btn.innerHTML = orig; btn.disabled = false;
+    };
+    document.head.appendChild(s);
+  }
+
+  function dl(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ---- Reset ----
+  $('btn-refresh').addEventListener('click', function() {
+    if (inputText.value || outputText.value) {
+      if (!confirm('Reset all data and settings?')) return;
+    }
+    inputText.value = ''; outputText.value = '';
+    state.items = []; state.report = []; state.detailData = {};
+    state.raw = ''; state.affectedLines = new Map(); state.outputAffected = [];
+    $('input-editor').classList.remove('input-affected');
+    renderOutputDisplay();
+    $('mode-rows').checked = true;
+    $('mode-columns').checked = false;
+    $('col-delim').value = '\\t';
+    $('col-delim-custom').value = '';
+    $('col-delim-group').style.display = 'none';
+    $('out-delim').value = ',';
+    $('out-delim-custom').value = '';
+    $('chk-removeLineBreaks').checked = true;
+    $('chk-removeParaBreaks').checked = true;
+    $('chk-removeExtraSpaces').checked = true;
+    $('chk-removeAllWhitespace').checked = true;
+    $('chk-removeDuplicates').checked = true;
+    $('chk-ignoreCase').checked = true;
+    $('chk-reverseList').checked = false;
+    $('item-prefix').value = '';
+    $('item-suffix').value = '';
+    $('list-prefix').value = '';
+    $('list-suffix').value = '';
+    $('chk-autoCopy').checked = true;
+    $('delim-preview').textContent = ',';
+    $('col-delim-custom').style.display = 'none';
+    $('out-delim-custom').style.display = 'none';
+    updateLineNumbers();
+    updateStats();
+    updateReport();
+    showToast('Reset complete', 'success');
+  });
+
+  // ---- Collapsible settings ----
+  const settingsBody = $('settings-body');
+  const settingsIcon = $('settings-icon');
+  let settingsOpen = false;
+
+  $('settings-toggle').addEventListener('click', function() {
+    settingsOpen = !settingsOpen;
+    settingsBody.classList.toggle('hidden', !settingsOpen);
+    settingsIcon.classList.toggle('collapsed', !settingsOpen);
+    settingsIcon.textContent = settingsOpen ? '\u2212' : '+';
+  });
+
+  // ---- Delimiter preview ----
+  $('out-delim').addEventListener('change', function() {
+    const c = $('out-delim-custom');
+    c.style.display = this.value === 'custom' ? 'inline-block' : 'none';
+    if (this.value === 'custom') c.focus();
+    updateDelimPreview(); transform();
+  });
+  $('out-delim-custom').addEventListener('input', function() { updateDelimPreview(); transform(); });
+  function updateDelimPreview() {
+    const d = resolveDelim('out-delim', 'out-delim-custom');
+    $('delim-preview').textContent = d === '\t' ? '\\t' : d === '\n' ? '\\n' : d;
+  }
+
+  // ---- Column delim ----
+  qsa('input[name="input-mode"]').forEach(el => {
+    el.addEventListener('change', function() {
+      $('col-delim-group').style.display = this.value === 'columns' ? 'inline-flex' : 'none';
+      transform();
+    });
+  });
+  $('col-delim').addEventListener('change', function() {
+    const c = $('col-delim-custom');
+    c.style.display = this.value === 'custom' ? 'inline-block' : 'none';
+    if (this.value === 'custom') c.focus();
+    transform();
+  });
+  $('col-delim-custom').addEventListener('input', transform);
+
+  // ---- Settings change triggers ----
+  qsa('#settings-panel input, #settings-panel select').forEach(el => {
+    el.addEventListener('input', transform);
+    el.addEventListener('change', transform);
+  });
+
+  // ---- Input ----
+  let debounce = null;
+  inputText.addEventListener('input', function() {
+    clearTimeout(debounce);
+    debounce = setTimeout(transform, 120);
+    updateLineNumbers();
+    updateStats();
+  });
+
+  // ---- Init ----
+  updateDelimPreview();
+  updateLineNumbers();
+  updateStats();
+  renderOutputDisplay();
+  updateReport();
+
+  // ---- Keyboard ----
+  inputText.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      copyToClipboard(outputText.value);
+    }
+  });
+
+  console.log('Text Transformer v1.3.0 loaded. Ctrl+Enter to copy.');
+})();
+</script>
+</body>
+</html>

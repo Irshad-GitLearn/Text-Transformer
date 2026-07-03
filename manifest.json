@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Text Transformer",
+  "version": "1.3.0",
+  "description": "Transform rows/columns into delimited lists with powerful text manipulation tools",
+  "author": "Text Transformer",
+  "homepage_url": "https://github.com/example/text-transformer",
+  "icons": {
+    "16": "icons/icon.svg",
+    "48": "icons/icon.svg",
+    "128": "icons/icon.svg"
+  },
+  "action": {
+    "default_title": "Text Transformer",
+    "default_icon": {
+      "16": "icons/icon.svg",
+      "48": "icons/icon.svg",
+      "128": "icons/icon.svg"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "clipboardWrite",
+    "clipboardRead"
+  ],
+  "offline_enabled": true
+}
